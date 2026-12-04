@@ -7,7 +7,9 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  CreditCard,
   ImageOff,
+  Loader2,
   Mail,
   MapPin,
   MessageCircle,
@@ -46,6 +48,8 @@ export default function ItemDetailPage({
   const [isSending, setIsSending] = useState(false);
   const [sentSuccess, setSentSuccess] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
 
   const handleCopyLink = async () => {
     try {
@@ -54,6 +58,32 @@ export default function ItemDetailPage({
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
       // Ignore clipboard errors
+    }
+  };
+
+  const handleBuyNow = async () => {
+    if (!listing) return;
+    setCheckoutError("");
+    setCheckoutLoading(true);
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          listingId: listing.id,
+          buyerEmail: buyerEmail.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || "Failed to start checkout");
+      }
+      window.location.href = data.url;
+    } catch (err) {
+      setCheckoutError(
+        err instanceof Error ? err.message : "Failed to start checkout"
+      );
+      setCheckoutLoading(false);
     }
   };
 
@@ -231,8 +261,15 @@ export default function ItemDetailPage({
                 </button>
               </div>
 
-              <div className="text-[22px] font-bold text-[#050505] mt-1">
-                {formatPrice(Number(listing.price))}
+              <div className="flex items-center gap-2.5 mt-1">
+                <div className="text-[22px] font-bold text-[#050505]">
+                  {formatPrice(Number(listing.price))}
+                </div>
+                {listing.is_sold && (
+                  <span className="px-2.5 py-0.5 rounded-md bg-red-600 text-white text-[12px] font-bold uppercase tracking-wider">
+                    Sold
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-[13px] text-[#65676b]">
@@ -286,6 +323,53 @@ export default function ItemDetailPage({
                 </div>
               </div>
             </div>
+
+            {/* Buy Now / Stripe Connect Checkout */}
+            {listing.is_sold ? (
+              <div className="mb-5 rounded-xl bg-red-50 border border-red-200 p-4 text-[14px] text-red-800 font-medium">
+                This item has been sold and is no longer available for purchase.
+              </div>
+            ) : Number(listing.price) >= 0.5 && listing.seller_onboarded ? (
+              <div className="mb-5 rounded-xl bg-[#f7f8fa] border border-[#dadde1] p-4">
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  disabled={checkoutLoading}
+                  className="w-full h-11 rounded-lg bg-[#635bff] hover:bg-[#5248e5] disabled:opacity-60 text-white font-semibold text-[15px] flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
+                >
+                  {checkoutLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Opening Stripe Checkout...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CreditCard className="h-4.5 w-4.5" />
+                      <span>Buy Now · {formatPrice(Number(listing.price))}</span>
+                    </>
+                  )}
+                </button>
+                <p className="text-[12px] text-[#65676b] text-center mt-2">
+                  Secure checkout via Stripe Connect (includes 10% platform fee).
+                </p>
+                {checkoutError && (
+                  <p className="text-[12px] text-red-600 mt-2 text-center">
+                    {checkoutError}
+                  </p>
+                )}
+              </div>
+            ) : Number(listing.price) >= 0.5 ? (
+              <div className="mb-5 rounded-xl bg-[#f0f2f5] border border-[#dadde1] p-3.5 text-[13px] text-[#65676b]">
+                Online checkout is unavailable because this seller hasn&apos;t
+                connected Stripe yet.{" "}
+                <Link
+                  href={`/connect?email=${encodeURIComponent(listing.seller_email)}`}
+                  className="font-semibold text-[#1877f2] hover:underline"
+                >
+                  Seller? Connect with Stripe
+                </Link>
+              </div>
+            ) : null}
 
             {/* Message Seller Box */}
             <div className="rounded-xl bg-[#f7f8fa] border border-[#dadde1] p-4">

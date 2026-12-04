@@ -6,6 +6,11 @@ import { Listing } from "@/lib/types";
 import { formatPrice, formatRelativeTime } from "@/lib/utils";
 
 export function ItemCard({ listing }: { listing: Listing }) {
+  const canBuyNow =
+    !listing.is_sold &&
+    Boolean(listing.seller_onboarded) &&
+    Number(listing.price) >= 0.5;
+
   return (
     <Link
       href={`/item/${listing.id}`}
@@ -16,7 +21,9 @@ export function ItemCard({ listing }: { listing: Listing }) {
           <img
             src={listing.image_url}
             alt={listing.title}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
+              listing.is_sold ? "opacity-75 grayscale-[30%]" : ""
+            }`}
             loading="lazy"
           />
         ) : (
@@ -25,6 +32,16 @@ export function ItemCard({ listing }: { listing: Listing }) {
             <span className="text-xs">No photo</span>
           </div>
         )}
+
+        {listing.is_sold ? (
+          <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md bg-red-600 text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+            Sold
+          </span>
+        ) : canBuyNow ? (
+          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#635bff] text-white text-[11px] font-semibold shadow-sm">
+            Buy Now
+          </span>
+        ) : null}
       </div>
 
       <div className="pt-2 pb-1 px-0.5 flex flex-col gap-0.5">

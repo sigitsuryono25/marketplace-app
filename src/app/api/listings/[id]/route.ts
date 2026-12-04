@@ -22,7 +22,18 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({ listing: data });
+    const { data: sellerAccount } = await supabase
+      .from("seller_accounts")
+      .select("charges_enabled")
+      .ilike("email", data.seller_email)
+      .maybeSingle();
+
+    return NextResponse.json({
+      listing: {
+        ...data,
+        seller_onboarded: Boolean(sellerAccount?.charges_enabled),
+      },
+    });
   } catch (err) {
     console.error("GET /api/listings/[id] error:", err);
     return NextResponse.json(

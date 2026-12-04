@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  CreditCard,
   Menu,
   Plus,
   Search,
@@ -80,6 +81,13 @@ export function Header() {
 
         {/* Right: Actions */}
         <div className="flex items-center gap-2 shrink-0">
+          <Link
+            href="/connect"
+            className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-[#e4e6eb] hover:bg-[#d8dadf] text-[#050505] text-[13px] font-semibold transition-colors"
+          >
+            <CreditCard className="h-4 w-4 text-[#635bff]" />
+            <span>Connect Stripe</span>
+          </Link>
           <Link
             href="/create"
             className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#1877f2] hover:bg-[#166fe5] text-white text-[14px] font-semibold shadow-sm transition-colors"

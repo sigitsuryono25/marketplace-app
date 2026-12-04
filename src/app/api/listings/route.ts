@@ -30,7 +30,26 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ listings: data ?? [] });
+    const listings = data ?? [];
+
+    // Fetch onboarded seller emails so UI knows which listings support Buy Now
+    const { data: onboardedSellers } = await supabase
+      .from("seller_accounts")
+      .select("email")
+      .eq("charges_enabled", true);
+
+    const onboardedSet = new Set(
+      (onboardedSellers ?? []).map((s) => s.email.toLowerCase())
+    );
+
+    const enriched = listings.map((item) => ({
+      ...item,
+      seller_onboarded: onboardedSet.has(
+        (item.seller_email || "").toLowerCase()
+      ),
+    }));
+
+    return NextResponse.json({ listings: enriched });
   } catch (err) {
     console.error("GET /api/listings error:", err);
     return NextResponse.json(
@@ -111,7 +130,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ listing: data }, { status: 201 });
+    const { data: sellerAccount } = await supabase
+      .from("seller_accounts")
+      .select("charges_enabled")
+      .ilike("email", data.seller_email)
+      .maybeSingle();
+
+    return NextResponse.json(
+      {
+        listing: {
+          ...data,
+          seller_onboarded: Boolean(sellerAccount?.charges_enabled),
+        },
+      },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("POST /api/listings error:", err);
     return NextResponse.json(

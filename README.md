@@ -6,7 +6,11 @@ A Facebook-style local Marketplace web application built with **Next.js (App Rou
 
 - **Browse & Search**: Responsive marketplace grid (2–5 columns), real-time keyword search, category sidebar & mobile pills, and location filtering.
 - **Create Listing (`/create` & `/create/item`)**: Listing type selection, drag-and-drop photo upload to Supabase Storage, form validation, and real-time live preview.
-- **Listing Detail (`/item/[id]`)**: Full-size photo viewer, complete item details, seller contact email, and category breadcrumbs.
+- **Listing Detail (`/item/[id]`)**: Full-size photo viewer, complete item details, seller contact email, share link, and `SOLD` status.
+- **Stripe Connect & Buy Now (`/connect` & `/checkout/success`)**:
+  - Sellers onboard via Stripe Express hosted onboarding (`/connect`) using their listing email.
+  - Listings from onboarded sellers display a **Buy Now** button launching Stripe Checkout (Direct Charge with 10% platform fee).
+  - Order confirmation page + Stripe webhook (`/api/stripe/webhook`) record paid orders in Supabase (`orders` table) and mark purchased items as `Sold`.
 - **Message Seller**: Quick-reply presets and custom message form saved directly to Supabase (`messages` table) with no login required.
 
 ## Tech Stack
@@ -58,10 +62,19 @@ src/
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
    NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET=image
    SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+   STRIPE_SECRET_KEY=sk_test_...
+   STRIPE_WEBHOOK_SECRET=whsec_...
    ```
 
 3. **Set up the database**:
-   Run [`supabase-schema.sql`](./supabase-schema.sql) in your Supabase SQL Editor (or via `psql`) to create the `listings` and `messages` tables, RLS policies, indexes, and storage policies.
+   Run [`supabase-schema.sql`](./supabase-schema.sql) in your Supabase SQL Editor (or via `psql`) to create the `listings`, `messages`, `seller_accounts`, and `orders` tables, RLS policies, indexes, and storage policies.
+
+4. **Register the Stripe Connect webhook (after deploying to Vercel)**:
+   ```bash
+   WEBHOOK_URL=https://your-app.vercel.app/api/stripe/webhook node --env-file=.env.local scripts/create-webhook.mjs
+   ```
+   Copy the printed `whsec_...` signing secret into `STRIPE_WEBHOOK_SECRET` in `.env.local` and Vercel Project Settings, then redeploy.
 
 4. **Run the development server**:
    ```bash

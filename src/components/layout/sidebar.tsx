@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MapPin, Plus, Store } from "lucide-react";
+import { CreditCard, MapPin, Plus, Store } from "lucide-react";
 import { CATEGORIES } from "@/lib/categories";
 import { useMarketplace } from "@/lib/marketplace-store";
 import { cn } from "@/lib/utils";
@@ -52,6 +52,21 @@ export function SidebarContent({
       >
         <Plus className="h-4 w-4 stroke-[2.5]" />
         <span>Create new listing</span>
+      </Link>
+
+      {/* Connect with Stripe CTA */}
+      <Link
+        href="/connect"
+        onClick={onNavigate}
+        className={cn(
+          "flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-lg font-semibold text-[14px] transition-colors",
+          pathname === "/connect"
+            ? "bg-[#635bff] text-white"
+            : "bg-[#f0f2f5] hover:bg-[#e4e6eb] text-[#050505]"
+        )}
+      >
+        <CreditCard className="h-4 w-4" />
+        <span>Connect with Stripe</span>
       </Link>
 
       <div className="my-2 border-t border-[#dadde1]" />
