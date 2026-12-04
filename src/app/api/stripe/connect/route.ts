@@ -5,7 +5,8 @@ import { getServerSupabase } from "@/lib/supabase";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const email =
+      typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json(
@@ -24,12 +25,23 @@ export async function POST(request: NextRequest) {
     let stripeAccountId = existing?.stripe_account_id;
 
     if (!stripeAccountId) {
-      const account = await stripe.accounts.create({
-        type: "express",
-        email,
-        capabilities: {
-          card_payments: { requested: true },
-          transfers: { requested: true },
+      const account = await stripe.v2.core.accounts.create({
+        contact_email: email,
+        display_name: email,
+        identity: { country: "us" },
+        dashboard: "express",
+        defaults: {
+          responsibilities: {
+            fees_collector: "stripe",
+            losses_collector: "stripe",
+          },
+        },
+        configuration: {
+          merchant: {
+            capabilities: {
+              card_payments: { requested: true },
+            },
+          },
         },
       });
       stripeAccountId = account.id;
@@ -39,9 +51,9 @@ export async function POST(request: NextRequest) {
         .insert({
           email,
           stripe_account_id: stripeAccountId,
-          charges_enabled: Boolean(account.charges_enabled),
-          payouts_enabled: Boolean(account.payouts_enabled),
-          details_submitted: Boolean(account.details_submitted),
+          charges_enabled: false,
+          payouts_enabled: false,
+          details_submitted: false,
         });
 
       if (insertError) {
@@ -53,11 +65,15 @@ export async function POST(request: NextRequest) {
     }
 
     const origin = getAppOrigin(request);
-    const accountLink = await stripe.accountLinks.create({
+    const accountLink = await stripe.v2.core.accountLinks.create({
       account: stripeAccountId,
-      refresh_url: `${origin}/connect?email=${encodeURIComponent(email)}&refresh=1`,
-      return_url: `${origin}/connect?email=${encodeURIComponent(email)}&account_id=${encodeURIComponent(stripeAccountId)}`,
-      type: "account_onboarding",
+      use_case: {
+        type: "account_onboarding",
+        account_onboarding: {
+          refresh_url: `${origin}/connect?email=${encodeURIComponent(email)}&refresh=1`,
+          return_url: `${origin}/connect?email=${encodeURIComponent(email)}&account_id=${encodeURIComponent(stripeAccountId)}`,
+        },
+      },
     });
 
     return NextResponse.json({
